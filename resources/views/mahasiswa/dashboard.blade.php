@@ -435,6 +435,13 @@
                                                     <p class="mb-0"><strong>Durasi:</strong> {{ $kpRegistration->durasi ?? 'Belum diisi' }}</p>
                                                 </div>
                                             </div>
+                                            @if($kpRegistration->status == 'ditolak')
+                                                <div class="alert alert-danger mt-3">
+                                                    <strong>Alasan Penolakan:</strong> {{ $kpRegistration->admin_notes ?? $kpRegistration->pembimbing_notes ?? 'Tidak ada catatan' }}
+                                                    <br><br>
+                                                    <button class="btn btn-warning" onclick="daftarUlang('kp')">Daftar Ulang</button>
+                                                </div>
+                                            @endif
                                         </div>
                                     </div>
                                     
@@ -476,9 +483,18 @@
                                                                     @endif
                                                                 </td>
                                                                 <td>
-                                                                    <a href="{{ asset('storage/'.$doc->file_path) }}" target="_blank" class="btn btn-sm btn-outline-primary me-1">Lihat</a>
                                                                     @if($doc->status == 'rejected')
-                                                                        <button class="btn btn-sm btn-warning" onclick="uploadUlang('{{ $doc->document_type }}')">Upload Ulang</button>
+                                                                        <form action="{{ route('mahasiswa.upload.store') }}" method="POST" enctype="multipart/form-data" class="d-inline">
+                                                                            @csrf
+                                                                            <input type="hidden" name="jenis_sidang" value="kp">
+                                                                            <input type="hidden" name="document_name" value="{{ $doc->document_name }}">
+                                                                            <input type="file" name="file" accept=".pdf" class="form-control form-control-sm mb-1" required>
+                                                                            <button type="submit" class="btn btn-sm btn-warning">
+                                                                                <i class="bi bi-upload"></i> Re-upload
+                                                                            </button>
+                                                                        </form>
+                                                                    @else
+                                                                        <a href="{{ asset('storage/'.$doc->file_path) }}" target="_blank" class="btn btn-sm btn-outline-primary me-1">Lihat</a>
                                                                     @endif
                                                                 </td>
                                                             </tr>
@@ -564,7 +580,18 @@
                                                 
                                                 <div class="mb-3">
                                                     <label class="form-label">Dosen Pembimbing</label>
-                                                    <input type="text" class="form-control" name="dosen_pembimbing" required>
+                                                    <select class="form-control" name="dosen_pembimbing" required>
+                                                        <option value="">Pilih Dosen Pembimbing</option>
+                                                        @if(isset($dosenList))
+                                                            @foreach($dosenList as $dosen)
+                                                                <option value="{{ $dosen->name }}">{{ $dosen->name }}</option>
+                                                            @endforeach
+                                                        @else
+                                                            <option value="Dr. Ahmad Fauzi, M.Kom">Dr. Ahmad Fauzi, M.Kom</option>
+                                                            <option value="Dr. Siti Nurhaliza, M.T">Dr. Siti Nurhaliza, M.T</option>
+                                                            <option value="Prof. Budi Santoso, Ph.D">Prof. Budi Santoso, Ph.D</option>
+                                                        @endif
+                                                    </select>
                                                 </div>
                                             </div>
                                         </div>
@@ -598,6 +625,10 @@
                                                     <div class="col-md-6 mb-3">
                                                         <label class="form-label">Surat Bebas Keuangan</label>
                                                         <input type="file" class="form-control" name="bebas_keuangan" accept=".pdf" required>
+                                                    </div>
+                                                    <div class="col-md-6 mb-3">
+                                                        <label class="form-label">Soft File Laporan KP</label>
+                                                        <input type="file" class="form-control" name="soft_file_laporan_kp" accept=".pdf,.doc,.docx" required>
                                                     </div>
                                                 </div>
                                                 <small class="text-muted">Semua file harus dalam format PDF, maksimal 5MB per file</small>
@@ -663,6 +694,13 @@
                                                     <p class="mb-0"><strong>Bidang Penelitian:</strong> {{ $proposalRegistration->bidang_penelitian ?? 'Belum diisi' }}</p>
                                                 </div>
                                             </div>
+                                            @if($proposalRegistration->status == 'ditolak')
+                                                <div class="alert alert-danger mt-3">
+                                                    <strong>Alasan Penolakan:</strong> {{ $proposalRegistration->admin_notes ?? $proposalRegistration->pembimbing_notes ?? 'Tidak ada catatan' }}
+                                                    <br><br>
+                                                    <button class="btn btn-warning" onclick="daftarUlang('proposal')">Daftar Ulang</button>
+                                                </div>
+                                            @endif
                                         </div>
                                     </div>
                                     
@@ -704,9 +742,18 @@
                                                                     @endif
                                                                 </td>
                                                                 <td>
-                                                                    <a href="{{ asset('storage/'.$doc->file_path) }}" target="_blank" class="btn btn-sm btn-outline-primary me-1">Lihat</a>
                                                                     @if($doc->status == 'rejected')
-                                                                        <button class="btn btn-sm btn-warning" onclick="uploadUlang('{{ $doc->document_type }}')">Upload Ulang</button>
+                                                                        <form action="{{ route('mahasiswa.upload.store') }}" method="POST" enctype="multipart/form-data" class="d-inline">
+                                                                            @csrf
+                                                                            <input type="hidden" name="jenis_sidang" value="proposal">
+                                                                            <input type="hidden" name="document_name" value="{{ $doc->document_name }}">
+                                                                            <input type="file" name="file" accept=".pdf" class="form-control form-control-sm mb-1" required>
+                                                                            <button type="submit" class="btn btn-sm btn-warning">
+                                                                                <i class="bi bi-upload"></i> Re-upload
+                                                                            </button>
+                                                                        </form>
+                                                                    @else
+                                                                        <a href="{{ asset('storage/'.$doc->file_path) }}" target="_blank" class="btn btn-sm btn-outline-primary me-1">Lihat</a>
                                                                     @endif
                                                                 </td>
                                                             </tr>
@@ -815,6 +862,10 @@
                                                         <label class="form-label">Surat Bebas Keuangan</label>
                                                         <input type="file" class="form-control" name="bebas_keuangan_proposal" accept=".pdf" required>
                                                     </div>
+                                                    <div class="col-md-6 mb-3">
+                                                        <label class="form-label">Soft File Laporan Proposal</label>
+                                                        <input type="file" class="form-control" name="soft_file_laporan_proposal" accept=".pdf,.doc,.docx" required>
+                                                    </div>
                                                 </div>
                                                 <small class="text-muted">Semua file harus dalam format PDF, maksimal 5MB per file</small>
                                             </div>
@@ -878,6 +929,13 @@
                                                     <p class="mb-0"><strong>Progress:</strong> {{ $skripsiRegistration->progress ?? 'Dalam pengerjaan' }}</p>
                                                 </div>
                                             </div>
+                                            @if($skripsiRegistration->status == 'ditolak')
+                                                <div class="alert alert-danger mt-3">
+                                                    <strong>Alasan Penolakan:</strong> {{ $skripsiRegistration->admin_notes ?? $skripsiRegistration->pembimbing_notes ?? 'Tidak ada catatan' }}
+                                                    <br><br>
+                                                    <button class="btn btn-warning" onclick="daftarUlang('skripsi')">Daftar Ulang</button>
+                                                </div>
+                                            @endif
                                         </div>
                                     </div>
                                     
@@ -919,9 +977,18 @@
                                                                     @endif
                                                                 </td>
                                                                 <td>
-                                                                    <a href="{{ asset('storage/'.$doc->file_path) }}" target="_blank" class="btn btn-sm btn-outline-primary me-1">Lihat</a>
                                                                     @if($doc->status == 'rejected')
-                                                                        <button class="btn btn-sm btn-warning" onclick="uploadUlang('{{ $doc->document_type }}')">Upload Ulang</button>
+                                                                        <form action="{{ route('mahasiswa.upload.store') }}" method="POST" enctype="multipart/form-data" class="d-inline">
+                                                                            @csrf
+                                                                            <input type="hidden" name="jenis_sidang" value="skripsi">
+                                                                            <input type="hidden" name="document_name" value="{{ $doc->document_name }}">
+                                                                            <input type="file" name="file" accept=".pdf" class="form-control form-control-sm mb-1" required>
+                                                                            <button type="submit" class="btn btn-sm btn-warning">
+                                                                                <i class="bi bi-upload"></i> Re-upload
+                                                                            </button>
+                                                                        </form>
+                                                                    @else
+                                                                        <a href="{{ asset('storage/'.$doc->file_path) }}" target="_blank" class="btn btn-sm btn-outline-primary me-1">Lihat</a>
                                                                     @endif
                                                                 </td>
                                                             </tr>
@@ -1035,6 +1102,10 @@
                                                         <label class="form-label">Surat Bebas Keuangan</label>
                                                         <input type="file" class="form-control" name="bebas_keuangan_skripsi" accept=".pdf" required>
                                                     </div>
+                                                    <div class="col-md-6 mb-3">
+                                                        <label class="form-label">Soft File Laporan Skripsi</label>
+                                                        <input type="file" class="form-control" name="soft_file_laporan_skripsi" accept=".pdf,.doc,.docx" required>
+                                                    </div>
                                                 </div>
                                                 <small class="text-muted">Semua file harus dalam format PDF, maksimal 5MB per file</small>
                                             </div>
@@ -1099,6 +1170,10 @@
             Notification.requestPermission();
         }
         
+        // Add CSRF token to page
+        const csrfToken = '{{ csrf_token() }}';
+        document.querySelector('head').insertAdjacentHTML('beforeend', `<meta name="csrf-token" content="${csrfToken}">`);
+        
         function showContent(section) {
             // Hide all content sections
             document.querySelectorAll('.content-section').forEach(el => el.style.display = 'none');
@@ -1132,6 +1207,53 @@
             // Update active tab
             document.querySelectorAll('.nav-pills .nav-link').forEach(el => el.classList.remove('active'));
             event.target.classList.add('active');
+        }
+        
+        function daftarUlang(jenis) {
+            if(confirm('Apakah Anda yakin ingin mendaftar ulang? Data sebelumnya akan dihapus.')) {
+                // Show loading
+                const originalText = event.target.innerHTML;
+                event.target.innerHTML = 'Memproses...';
+                event.target.disabled = true;
+                
+                fetch(`/mahasiswa/daftar-ulang/${jenis}`, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    }
+                })
+                .then(response => {
+                    console.log('Response status:', response.status);
+                    console.log('Response headers:', response.headers);
+                    return response.text(); // Get as text first to see what we're getting
+                })
+                .then(text => {
+                    console.log('Response text:', text);
+                    try {
+                        const data = JSON.parse(text);
+                        if(data.success) {
+                            alert('Data berhasil dihapus. Anda dapat mendaftar ulang sekarang.');
+                            location.reload();
+                        } else {
+                            alert('Error: ' + (data.message || 'Terjadi kesalahan'));
+                        }
+                    } catch (e) {
+                        console.error('JSON parse error:', e);
+                        alert('Server response error: ' + text);
+                    }
+                })
+                .catch(error => {
+                    console.error('Fetch error:', error);
+                    alert('Network error: ' + error.message);
+                })
+                .finally(() => {
+                    // Restore button
+                    event.target.innerHTML = originalText;
+                    event.target.disabled = false;
+                });
+            }
         }
     </script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>

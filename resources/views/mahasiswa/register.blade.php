@@ -41,7 +41,13 @@
                     
                     <div class="mb-3">
                         <label for="dosen_pembimbing" class="form-label">Dosen Pembimbing</label>
-                        <input type="text" class="form-control" id="dosen_pembimbing" name="dosen_pembimbing" required>
+                        <select class="form-control" id="dosen_pembimbing" name="dosen_pembimbing" required>
+                            <option value="">Pilih Dosen Pembimbing</option>
+                            <option value="Dr. Ahmad Fauzi, M.Kom">Dr. Ahmad Fauzi, M.Kom</option>
+                            <option value="Dr. Siti Nurhaliza, M.T">Dr. Siti Nurhaliza, M.T</option>
+                            <option value="Ir. Budi Santoso, M.Sc">Ir. Budi Santoso, M.Sc</option>
+                            <option value="Prof. Dr. Maya Sari, M.Kom">Prof. Dr. Maya Sari, M.Kom</option>
+                        </select>
                     </div>
                     
                     <div class="mb-3">
@@ -74,7 +80,13 @@
                     <div id="skripsi-fields" style="display: none;">
                         <div class="mb-3">
                             <label for="dosen_pembimbing_2" class="form-label">Dosen Pembimbing 2</label>
-                            <input type="text" class="form-control" id="dosen_pembimbing_2" name="dosen_pembimbing_2">
+                            <select class="form-control" id="dosen_pembimbing_2" name="dosen_pembimbing_2">
+                                <option value="">Pilih Dosen Pembimbing 2 (Opsional)</option>
+                                <option value="Dr. Ahmad Fauzi, M.Kom">Dr. Ahmad Fauzi, M.Kom</option>
+                                <option value="Dr. Siti Nurhaliza, M.T">Dr. Siti Nurhaliza, M.T</option>
+                                <option value="Ir. Budi Santoso, M.Sc">Ir. Budi Santoso, M.Sc</option>
+                                <option value="Prof. Dr. Maya Sari, M.Kom">Prof. Dr. Maya Sari, M.Kom</option>
+                            </select>
                         </div>
                         <div class="mb-3">
                             <label for="progress" class="form-label">Progress (%)</label>

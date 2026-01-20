@@ -20,11 +20,51 @@
             <a class="navbar-brand fw-bold" href="#">
                 <i class="bi bi-mortarboard-fill me-2"></i>SIPESMA - Dosen
             </a>
-            <div class="d-flex align-items-center text-white">
-                <span class="me-3">{{ Auth::user()->name }}</span>
-                <a href="{{ route('logout') }}" class="btn btn-outline-light btn-sm">
-                    <i class="bi bi-box-arrow-right"></i> Logout
-                </a>
+            <div class="d-flex align-items-center">
+                <div class="dropdown me-3">
+                    <a class="nav-link dropdown-toggle d-flex align-items-center position-relative text-white" href="#" role="button" data-bs-toggle="dropdown">
+                        <i class="bi bi-bell me-2"></i>
+                        @if(isset($notifications) && $notifications->where('is_read', false)->count() > 0)
+                            <span class="position-absolute top-0 start-0 translate-middle badge rounded-pill bg-danger" style="font-size: 0.6rem;">
+                                {{ $notifications->where('is_read', false)->count() }}
+                            </span>
+                        @endif
+                        Notifikasi
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end" style="width: 300px;">
+                        @if(isset($notifications) && $notifications->count() > 0)
+                            @foreach($notifications as $notif)
+                            <li>
+                                <div class="dropdown-item-text {{ $notif->is_read ? '' : 'bg-light' }}">
+                                    <div class="d-flex align-items-start">
+                                        <i class="bi bi-info-circle text-info me-2 mt-1"></i>
+                                        <div class="flex-grow-1">
+                                            <h6 class="mb-1 fw-semibold">{{ $notif->title }}</h6>
+                                            <p class="mb-1 small">{{ $notif->message }}</p>
+                                            <small class="text-muted">{{ $notif->created_at->diffForHumans() }}</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </li>
+                            @if(!$loop->last)<li><hr class="dropdown-divider"></li>@endif
+                            @endforeach
+                        @else
+                            <li><div class="dropdown-item-text text-center py-3">Tidak ada notifikasi</div></li>
+                        @endif
+                    </ul>
+                </div>
+                <div class="dropdown">
+                    <a class="nav-link dropdown-toggle d-flex align-items-center text-white" href="#" role="button" data-bs-toggle="dropdown">
+                        <img src="{{ Auth::user()->photo ? asset('storage/'.Auth::user()->photo) : 'https://via.placeholder.com/32x32/ffffff/ff7e5f?text='.substr(Auth::user()->name, 0, 1) }}" 
+                             class="rounded-circle me-2" width="32" height="32" style="object-fit: cover;">
+                        <span>{{ Auth::user()->name }}</span>
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item" href="{{ route('dosen.profile.edit') }}"><i class="bi bi-person-gear me-2"></i>Edit Profil</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item" href="{{ route('logout') }}"><i class="bi bi-box-arrow-right me-2"></i>Logout</a></li>
+                    </ul>
+                </div>
             </div>
         </div>
     </nav>
@@ -98,6 +138,8 @@
                                     @if($bimbingan->pembimbing_status == 'pending')
                                         <button class="btn btn-sm btn-success me-1" onclick="approveRegistration({{ $bimbingan->id }}, 'approved')">Setujui</button>
                                         <button class="btn btn-sm btn-danger" onclick="approveRegistration({{ $bimbingan->id }}, 'rejected')">Tolak</button>
+                                    @elseif($bimbingan->pembimbing_status == 'approved')
+                                        <button class="btn btn-sm btn-info" onclick="createJadwal({{ $bimbingan->id }})">Buat Jadwal</button>
                                     @endif
                                 </td>
                             </tr>
@@ -135,12 +177,50 @@
         </div>
     </div>
 
+    <!-- Modal for Schedule Creation -->
+    <div class="modal fade" id="jadwalModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Buat Jadwal Sidang</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form id="jadwalForm" method="POST">
+                    @csrf
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label">Tanggal Sidang</label>
+                            <input type="date" class="form-control" name="tanggal" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Jam Sidang</label>
+                            <input type="time" class="form-control" name="jam" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Ruangan</label>
+                            <input type="text" class="form-control" name="ruang" placeholder="Contoh: Lab 1, Ruang 201" required>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-primary">Buat Jadwal</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         function approveRegistration(regId, status) {
             document.getElementById('approvalForm').action = `/dosen/registration/${regId}/approve`;
             document.getElementById('approvalStatus').value = status;
             new bootstrap.Modal(document.getElementById('approvalModal')).show();
+        }
+        
+        function createJadwal(regId) {
+            document.getElementById('jadwalForm').action = `/dosen/jadwal/create/${regId}`;
+            new bootstrap.Modal(document.getElementById('jadwalModal')).show();
         }
     </script>
 </body>

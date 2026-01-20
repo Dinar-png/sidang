@@ -24,6 +24,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/upload', [MahasiswaController::class, 'uploadStore'])->name('upload.store');
         Route::get('/status', [MahasiswaController::class, 'status'])->name('status');
         Route::get('/bukti/{id}', [MahasiswaController::class, 'bukti'])->name('bukti');
+        Route::post('/daftar-ulang/{jenis}', [MahasiswaController::class, 'daftarUlang'])->name('daftar.ulang');
     });
     
     Route::prefix('dosen')->name('dosen.')->group(function () {
@@ -31,6 +32,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/detail/{id}', [DosenController::class, 'detailMahasiswa'])->name('detail');
         Route::post('/document/{id}/update', [DosenController::class, 'updateDocumentStatus'])->name('document.update');
         Route::post('/registration/{id}/approve', [DosenController::class, 'approveRegistration'])->name('registration.approve');
+        Route::get('/profile/edit', [DosenController::class, 'profileEdit'])->name('profile.edit');
+        Route::put('/profile/update', [DosenController::class, 'profileUpdate'])->name('profile.update');
+        Route::post('/jadwal/create/{id}', [DosenController::class, 'createJadwal'])->name('jadwal.create');
     });
     
     Route::prefix('pembimbing')->name('pembimbing.')->group(function () {
@@ -40,9 +44,14 @@ Route::middleware('auth')->group(function () {
     
     Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/dashboard', [AdminController::class, 'dashboard'])->name('dashboard');
+        Route::get('/profile/edit', [AdminController::class, 'profileEdit'])->name('profile.edit');
+        Route::post('/profile/update', [AdminController::class, 'profileUpdate'])->name('profile.update');
         Route::get('/mahasiswa', [AdminController::class, 'mahasiswa'])->name('mahasiswa');
         Route::get('/verifikasi', [AdminController::class, 'verifikasi'])->name('verifikasi');
         Route::post('/verifikasi/{id}', [AdminController::class, 'verifikasiUpdate'])->name('verifikasi.update');
+        Route::get('/review-dokumen', [AdminController::class, 'reviewDokumen'])->name('review.dokumen');
+        Route::post('/document/{id}/update', [AdminController::class, 'updateDocumentStatus'])->name('document.update');
+        Route::get('/detail-dokumen/{id}', [AdminController::class, 'detailDokumen'])->name('detail.dokumen');
         Route::get('/jadwal', [AdminController::class, 'jadwal'])->name('jadwal');
         Route::get('/jadwal/create/{id}', [AdminController::class, 'jadwalCreate'])->name('jadwal.create');
         Route::post('/jadwal/store/{id}', [AdminController::class, 'jadwalStore'])->name('jadwal.store');

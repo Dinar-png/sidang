@@ -39,4 +39,9 @@ class SidangRegistration extends Model
     {
         return $this->hasOne(JadwalSidang::class);
     }
+    
+    public function documentVerifications()
+    {
+        return $this->hasMany(DocumentVerification::class);
+    }
 }

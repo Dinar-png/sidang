@@ -149,7 +149,8 @@ class MahasiswaController extends Controller
                 'penilaian_perusahaan' => 'Penilaian Perusahaan',
                 'draft_laporan' => 'Draft Laporan KP',
                 'kartu_bimbingan' => 'Kartu Bimbingan KP',
-                'bebas_keuangan' => 'Surat Bebas Keuangan'
+                'bebas_keuangan' => 'Surat Bebas Keuangan',
+                'soft_file_laporan_kp' => 'Soft File Laporan KP'
             ];
             
             $uploadedFiles = [];
@@ -189,7 +190,8 @@ class MahasiswaController extends Controller
                 'surat_permohonan_proposal' => 'Surat Permohonan Seminar Proposal Skripsi',
                 'surat_bimbingan_proposal' => 'Surat Keterangan Selesai Bimbingan',
                 'draft_laporan_proposal' => 'Draft Laporan Proposal',
-                'bebas_keuangan_proposal' => 'Surat Bebas Kewajiban Keuangan'
+                'bebas_keuangan_proposal' => 'Surat Bebas Kewajiban Keuangan',
+                'soft_file_laporan_proposal' => 'Soft File Laporan Proposal'
             ];
             
             $uploadedFiles = [];
@@ -232,7 +234,8 @@ class MahasiswaController extends Controller
                 'surat_permohonan_skripsi' => 'Surat Permohonan Sidang Skripsi',
                 'surat_bimbingan_skripsi' => 'Surat Selesai Bimbingan',
                 'draft_skripsi' => 'Draft Skripsi Lengkap',
-                'bebas_keuangan_skripsi' => 'Surat Bebas Keuangan'
+                'bebas_keuangan_skripsi' => 'Surat Bebas Keuangan',
+                'soft_file_laporan_skripsi' => 'Soft File Laporan Skripsi'
             ];
             
             $uploadedFiles = [];
@@ -306,64 +309,64 @@ class MahasiswaController extends Controller
     
     public function uploadStore(Request $request)
     {
-        $jenis_sidang = $request->jenis_sidang;
-        
-        // Validasi berdasarkan jenis sidang
-        if ($jenis_sidang == 'kerja_praktik') {
-            $request->validate([
-                'laporan_kp' => 'required|file|mimes:pdf|max:10240',
-                'surat_selesai_kp' => 'required|file|mimes:pdf|max:5120',
-                'logbook_kp' => 'required|file|mimes:pdf|max:5120',
-                'penilaian_pembimbing' => 'required|file|mimes:pdf|max:5120',
-                'surat_keaslian' => 'required|file|mimes:pdf|max:5120',
-                'sertifikat_kp' => 'nullable|file|mimes:pdf|max:5120',
+        try {
+            $jenis_sidang = $request->jenis_sidang;
+            
+            // Debug log
+            \Log::info('Upload attempt', [
+                'jenis_sidang' => $jenis_sidang,
+                'user_id' => auth()->id(),
+                'files' => array_keys($request->allFiles())
             ]);
-        } else {
-            $request->validate([
-                'draft_proposal' => 'required|file|mimes:pdf|max:15360',
-                'persetujuan_pembimbing' => 'required|file|mimes:pdf|max:5120',
-                'transkrip_nilai' => 'required|file|mimes:pdf|max:5120',
-                'krs_semester' => 'required|file|mimes:pdf|max:5120',
-                'surat_keaslian' => 'required|file|mimes:pdf|max:5120',
-                'form_judul' => 'required|file|mimes:pdf|max:5120',
-                'bukti_konsultasi' => 'nullable|file|mimes:pdf|max:5120',
-            ]);
-        }
+            
+            $registration = SidangRegistration::where('user_id', auth()->id())
+                ->where('jenis_sidang', $jenis_sidang)
+                ->first();
 
-        $registration = SidangRegistration::where('user_id', auth()->id())
-            ->where('jenis_sidang', $jenis_sidang)
-            ->where('status', 'diterima')
-            ->first();
-
-        if (!$registration) {
-            return redirect()->back()->with('error', 'Registrasi tidak ditemukan atau belum disetujui.');
-        }
-
-        // Upload files
-        if ($jenis_sidang == 'kerja_praktik') {
-            $files = ['laporan_kp', 'surat_selesai_kp', 'logbook_kp', 'penilaian_pembimbing', 'surat_keaslian', 'sertifikat_kp'];
-        } else {
-            $files = ['draft_proposal', 'persetujuan_pembimbing', 'transkrip_nilai', 'krs_semester', 'surat_keaslian', 'form_judul', 'bukti_konsultasi'];
-        }
-
-        foreach ($files as $fileField) {
-            if ($request->hasFile($fileField)) {
-                $file = $request->file($fileField);
-                $fileName = time() . '_' . $fileField . '_' . $file->getClientOriginalName();
-                $filePath = $file->storeAs('requirements', $fileName, 'public');
-                
-                RequirementFile::create([
-                    'sidang_registration_id' => $registration->id,
-                    'file_type' => $fileField,
-                    'file_name' => $fileName,
-                    'file_path' => $filePath,
-                    'status' => 'pending'
-                ]);
+            if (!$registration) {
+                return redirect()->back()->with('error', 'Registrasi tidak ditemukan.');
             }
-        }
 
-        return redirect()->route('mahasiswa.dashboard')
-            ->with('success', 'Persyaratan berhasil diupload. Menunggu verifikasi admin.');
+            // Delete existing requirement files for reupload
+            RequirementFile::where('sidang_registration_id', $registration->id)->delete();
+
+            // Upload files
+            if ($jenis_sidang == 'kerja_praktik') {
+                $files = ['laporan_kp', 'surat_selesai_kp', 'logbook_kp', 'penilaian_pembimbing', 'surat_keaslian', 'sertifikat_kp'];
+            } else {
+                $files = ['draft_proposal', 'persetujuan_pembimbing', 'transkrip_nilai', 'krs_semester', 'surat_keaslian', 'form_judul', 'bukti_konsultasi'];
+            }
+
+            $uploadCount = 0;
+            foreach ($files as $fileField) {
+                if ($request->hasFile($fileField)) {
+                    $file = $request->file($fileField);
+                    $fileName = time() . '_' . $fileField . '_' . $file->getClientOriginalName();
+                    $filePath = $file->storeAs('requirements', $fileName, 'public');
+                    
+                    $created = RequirementFile::create([
+                        'sidang_registration_id' => $registration->id,
+                        'file_type' => $fileField,
+                        'file_name' => $fileName,
+                        'file_path' => $filePath,
+                        'status' => 'pending'
+                    ]);
+                    
+                    \Log::info('File uploaded', ['file' => $fileName, 'created' => $created->id]);
+                    $uploadCount++;
+                }
+            }
+
+            if ($uploadCount > 0) {
+                return redirect()->route('mahasiswa.dashboard')
+                    ->with('success', "Berhasil upload {$uploadCount} file. Menunggu verifikasi admin.");
+            } else {
+                return redirect()->back()->with('error', 'Tidak ada file yang diupload.');
+            }
+        } catch (\Exception $e) {
+            \Log::error('Upload error: ' . $e->getMessage());
+            return redirect()->back()->with('error', 'Terjadi kesalahan saat upload: ' . $e->getMessage());
+        }
     }
 
     public function status()
@@ -387,5 +390,38 @@ class MahasiswaController extends Controller
         session(['last_notification_check' => now()]);
         
         return response()->json(['hasNew' => $hasNew]);
+    }
+    
+    public function daftarUlang($jenis)
+    {
+        try {
+            // Map jenis parameter to database value
+            $jenisMapping = [
+                'kp' => 'kerja_praktik',
+                'proposal' => 'proposal', 
+                'skripsi' => 'skripsi'
+            ];
+            
+            $jenisDb = $jenisMapping[$jenis] ?? $jenis;
+            
+            $registration = SidangRegistration::where('user_id', auth()->id())
+                ->where('jenis_sidang', $jenisDb)
+                ->where('status', 'ditolak')
+                ->first();
+                
+            if ($registration) {
+                // Delete related documents
+                DocumentVerification::where('sidang_registration_id', $registration->id)->delete();
+                
+                // Delete registration
+                $registration->delete();
+                
+                return response()->json(['success' => true, 'message' => 'Data berhasil dihapus']);
+            }
+            
+            return response()->json(['success' => false, 'message' => 'Data tidak ditemukan atau belum ditolak']);
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => 'Terjadi kesalahan: ' . $e->getMessage()]);
+        }
     }
 }

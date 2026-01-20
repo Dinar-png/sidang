@@ -25,7 +25,12 @@ class DosenController extends Controller
         $menungguReview = $bimbinganList->where('pembimbing_status', 'pending')->count();
         $sudahDisetujui = $bimbinganList->where('pembimbing_status', 'approved')->count();
         
-        return view('dosen.dashboard', compact('bimbinganList', 'totalBimbingan', 'menungguReview', 'sudahDisetujui'));
+        $notifications = Notification::where('user_id', auth()->id())
+            ->orderBy('created_at', 'desc')
+            ->take(10)
+            ->get();
+        
+        return view('dosen.dashboard', compact('bimbinganList', 'totalBimbingan', 'menungguReview', 'sudahDisetujui', 'notifications'));
     }
     
     public function detailMahasiswa($id)
@@ -88,5 +93,64 @@ class DosenController extends Controller
         ]);
         
         return redirect()->back()->with('success', 'Status pendaftaran berhasil diupdate');
+    }
+    
+    public function profileEdit()
+    {
+        return view('dosen.profile-edit');
+    }
+    
+    public function profileUpdate(Request $request)
+    {
+        $user = auth()->user();
+        
+        $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => 'required|email|unique:users,email,' . $user->id,
+            'phone' => 'nullable|string|max:20',
+            'photo' => 'nullable|image|mimes:jpeg,png,jpg|max:2048'
+        ]);
+        
+        $data = $request->only(['name', 'email', 'phone']);
+        
+        if ($request->hasFile('photo')) {
+            $photo = $request->file('photo')->store('photos', 'public');
+            $data['photo'] = $photo;
+        }
+        
+        $user->update($data);
+        
+        return redirect()->back()->with('success', 'Profil berhasil diupdate!');
+    }
+    
+    public function createJadwal(Request $request, $id)
+    {
+        $registration = SidangRegistration::findOrFail($id);
+        
+        $request->validate([
+            'tanggal' => 'required|date',
+            'jam' => 'required',
+            'ruang' => 'required|string|max:255'
+        ]);
+
+        JadwalSidang::create([
+            'sidang_registration_id' => $id,
+            'tanggal' => $request->tanggal,
+            'jam' => $request->jam,
+            'ruang' => $request->ruang
+        ]);
+        
+        // Update status to final approved
+        $registration->update(['status' => 'dijadwalkan']);
+        
+        // Notify student
+        Notification::create([
+            'user_id' => $registration->user_id,
+            'title' => 'Jadwal Sidang Dibuat',
+            'message' => "Jadwal sidang Anda telah dibuat: {$request->tanggal} pukul {$request->jam} di {$request->ruang}",
+            'type' => 'success'
+        ]);
+
+        return redirect()->back()->with('success', 'Jadwal berhasil dibuat!');
     }
 }
